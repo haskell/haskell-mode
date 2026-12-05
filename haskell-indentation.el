@@ -745,7 +745,7 @@ For example
                (haskell-indentation-add-left-indent)))
             ((equal current-token "deriving")
              (haskell-indentation-with-starter
-              #'haskell-indentation-type-1)))))
+              #'haskell-indentation-deriving-clause)))))
         ((string= current-token "where")
          (haskell-indentation-with-starter
           #'haskell-indentation-expression-layout nil)
@@ -755,7 +755,7 @@ For example
              (haskell-indentation-add-left-indent)))
           ((equal current-token "deriving")
            (haskell-indentation-with-starter
-            #'haskell-indentation-type-1))))))
+            #'haskell-indentation-deriving-clause))))))
 
 (defun haskell-indentation-import ()
   "Parse import declaration."
@@ -776,10 +776,45 @@ For example
        (haskell-indentation-with-starter
         #'haskell-indentation-declaration-layout nil)))))
 
+(defun haskell-indentation-deriving-strategy ()
+  "Skip a deriving strategy, if there is one at the current token.
+The strategy is one of `stock', `newtype' or `anyclass', or `via'
+followed by a type, as in standalone deriving declarations."
+  (cond
+   ((equal current-token "newtype")
+    (haskell-indentation-read-next-token))
+   ((eq current-token 'value)
+    (cond
+     ((looking-at "\\(?:stock\\|anyclass\\)\\_>")
+      (haskell-indentation-read-next-token))
+     ((looking-at "via\\_>")
+      (haskell-indentation-read-next-token)
+      (haskell-indentation-type-1))))))
+
+(defun haskell-indentation-deriving-clause ()
+  "Parse a deriving clause of a data declaration.
+The `deriving' keyword has already been skipped.  The clause may
+have a strategy before the classes and a `via' type after them,
+and it may be followed by more deriving clauses, as in
+
+    deriving stock (Show)
+    deriving newtype (Eq, Ord)
+    deriving (Semigroup) via (Sum Int)"
+  (haskell-indentation-deriving-strategy)
+  (haskell-indentation-type-1)
+  (when (and (eq current-token 'value)
+             (looking-at "via\\_>"))
+    (haskell-indentation-read-next-token)
+    (haskell-indentation-type))
+  (when (equal current-token "deriving")
+    (haskell-indentation-with-starter
+     #'haskell-indentation-deriving-clause)))
+
 (defun haskell-indentation-deriving ()
   "Parse standalone declaration."
   (haskell-indentation-with-starter
    (lambda ()
+     (haskell-indentation-deriving-strategy)
      (when (string= "instance" current-token)
        (haskell-indentation-read-next-token))
      (when (equal current-token 'end-tokens)

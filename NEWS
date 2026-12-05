@@ -10,6 +10,9 @@ This file uses Org mode. Some useful (default) key-bindings:
 
 - Support multiline string literals
 
+- Fix indentation after deriving clauses with a strategy, such as
+  =deriving newtype (Eq)= or =deriving (Monoid) via (Sum Int)=
+
 - See [[https://github.com/haskell/haskell-mode/compare/v17.4...v17.5][Git history]]
 
 * Changes in 17.4
