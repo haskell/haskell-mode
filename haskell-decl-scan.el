@@ -474,7 +474,8 @@ positions and the type is one of the symbols \"variable\", \"datatype\",
                 (re-search-forward (regexp-quote name) end t)
                 (setq name-pos (match-beginning 0)))))
          ;; User-defined datatype declaration.
-         ((re-search-forward "\\=\\(data\\|newtype\\|type\\)\\>" end t)
+         ((re-search-forward
+           "\\=\\(data\\|newtype\\|type\\)\\(?:[ \t]+family\\)?\\>" end t)
           (re-search-forward "=>" end t)
           (if (looking-at "[ \t]*\\(\\sw+\\)")
               (progn

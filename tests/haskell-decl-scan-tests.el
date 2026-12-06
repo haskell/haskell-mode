@@ -31,6 +31,16 @@
 (require 'haskell-decl-scan)
 (require 'haskell-test-utils)
 
+(ert-deftest haskell-ds-imenu-family-declarations ()
+  "Type and data family names should appear in the Datatypes index."
+  (with-temp-buffer
+    (haskell-mode)
+    (insert-lines "type family Length (ts :: [*]) :: Nat where"
+                  "data family Vector a")
+    (let ((datatypes (cdr (assoc "Datatypes" (haskell-ds-create-imenu-index)))))
+      (should (assoc "Length" datatypes))
+      (should (assoc "Vector" datatypes)))))
+
 (ert-deftest haskell-ds-line-commented-p-1 ()
   "All lines in this buffer should count as comments"
   (with-temp-buffer
