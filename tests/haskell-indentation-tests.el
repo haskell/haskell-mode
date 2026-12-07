@@ -342,6 +342,48 @@ data X = X
               (2 0 2 7)
               (3 4))
 
+(hindent-test "13bc Deriving clause with a strategy" "
+data X = X Int
+  deriving newtype (Eq)
+f = 1"
+              (1 0)
+              (2 0 2 7)
+              (3 0)
+              (4 0 2 4))
+
+(hindent-test "13bd Deriving clauses with several strategies" "
+data X = X Int
+  deriving stock (Show)
+  deriving anyclass (C)
+  deriving newtype Ord
+f = 1"
+              (1 0)
+              (2 0 2 7)
+              (3 0)
+              (4 0)
+              (5 0)
+              (6 0 2 4))
+
+(hindent-test "13be Deriving clause with a via type" "
+newtype X = X Int
+  deriving (Semigroup) via (Sum Int)
+f = 1"
+              (1 0)
+              (2 0 2 10)
+              (3 0 2 27)
+              (4 0 2 4))
+
+(hindent-test "13bf Deriving clause with a strategy in GADT syntax" "
+data X where
+  X :: Int -> X
+  deriving stock (Eq)
+f = 1"
+              (1 0)
+              (2 2)
+              (3 0 2)
+              (4 0)
+              (5 0 2 4))
+
 (hindent-test "13c honour = on a separate line in data declaration" "
 data X a b
   = X"
@@ -906,6 +948,17 @@ deriving instance Eq Name"
               ;; look-ahead token so we do not see 'instance'
               ;; following 'deriving'.
               (2 0 2 10))
+
+(hindent-test "50a standalone deriving with a strategy" "
+deriving stock instance Eq A
+deriving newtype instance Ord A
+deriving via (Sum Int) instance Semigroup A
+f = 1"
+              (1 0)
+              (2 0)
+              (3 0)
+              (4 0 2 32)
+              (5 0 2 4))
 
 (hindent-test "51 standalone deriving" "
 data family T a
