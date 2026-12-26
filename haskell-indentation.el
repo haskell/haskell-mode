@@ -416,6 +416,7 @@ and indent when all of the following are true:
 (defvar possible-indentations)  ;; the return value of the indentations
 (defvar indentation-point)      ;; where to stop parsing
 (defvar implicit-layout-active) ;; is "off-side" rule active?
+(defvar if-starts-layout-item)  ;; is "if" the first token of a layout item?
 
 (defun haskell-indentation-goto-least-indentation ()
   "" ; FIXME
@@ -480,7 +481,8 @@ and indent when all of the following are true:
           previous-token
           following-token
           possible-indentations
-          implicit-layout-active)
+          implicit-layout-active
+          if-starts-layout-item)
       (haskell-indentation-goto-least-indentation)
       (if (<= indentation-point (point))
           (haskell-indentation-first-indentation)
@@ -1083,19 +1085,25 @@ layout starts."
 
 (defun haskell-indentation-if ()
   "" ; FIXME
-  (haskell-indentation-with-starter
-   (lambda ()
-     (if (string= current-token "|")
-         (haskell-indentation-with-starter
-          (lambda ()
-            (haskell-indentation-separated
-             #'haskell-indentation-case-alternative "|" nil))
-          nil)
-       (haskell-indentation-phrase-rest
-        '(haskell-indentation-expression
-          "then" haskell-indentation-expression
-          "else" haskell-indentation-expression))))
-   nil))
+  (let ((if-starts-layout-item
+         (or (= (current-column) layout-indent)
+             ;; "else if" chain
+             (and (equal previous-token "else")
+                  (= (haskell-indentation-current-indentation)
+                     layout-indent)))))
+    (haskell-indentation-with-starter
+     (lambda ()
+       (if (string= current-token "|")
+           (haskell-indentation-with-starter
+            (lambda ()
+              (haskell-indentation-separated
+               #'haskell-indentation-case-alternative "|" nil))
+            nil)
+         (haskell-indentation-phrase-rest
+          '(haskell-indentation-expression
+            "then" haskell-indentation-expression
+            "else" haskell-indentation-expression))))
+     nil)))
 
 (defun haskell-indentation-phrase (phrase)
   "" ; FIXME
@@ -1112,8 +1120,21 @@ layout starts."
             (left-indent left-indent)
             (layout-indent layout-indent))
         (funcall (car phrase)))
+      ;; In a "do" block "then" and "else" may start in the same column
+      ;; as "if" (DoAndIfThenElse, part of Haskell 2010).
+      (when (and (eq current-token 'layout-item)
+                 (member (cadr phrase) '("then" "else"))
+                 (equal (haskell-indentation-peek-token) (cadr phrase)))
+        (haskell-indentation-read-next-token))
       (cond
        ((eq current-token 'end-tokens)
+        (when (and if-starts-layout-item
+                   (or (and (member following-token '("then" "else"))
+                            (equal following-token (cadr phrase)))
+                       (and (eq following-token 'no-following-token)
+                            (equal (cadr phrase) "else")
+                            (not (eq previous-token 'operator)))))
+          (haskell-indentation-add-layout-indent))
         (cond ((null (cdr phrase))) ;; fallthrough
               ((equal following-token (cadr phrase))
                (haskell-indentation-add-indentation starter-indent)
