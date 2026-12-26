@@ -358,16 +358,16 @@ fun = do
               (3 0 2)
               (4 4))
 
-(hindent-test "15* An \"if..then\" inside a \"do\" block""
+(hindent-test "15 An \"if..then\" inside a \"do\" block""
 fun = do
   if x
   then do
     putStrLn \"True\""
               (1 0)
               (2 2)
-              (3 2)
+              (3 2 4)
               (4 4)
-              (5 2 4))
+              (5 2 4 6))
 
 (hindent-test "16 Lambda and a \"do\" block""
 fun = \\x -> do"
@@ -465,37 +465,38 @@ x = if flag
               (3 2 4)
               (4 0 2 9))
 
-(hindent-test "18c* \"do\" and \"if-then-else\" indentation: \"then\"""
+(hindent-test "18c \"do\" and \"if-then-else\" indentation: \"then\"""
 x = do
   if flag
   then 1"
               (1 0)
               (2 2)
-              (3 2)
-              (4 2))
+              (3 2 4)
+              (4 2 4 7))
 
-(hindent-test "18d* \"do\" and \"if-then-else\" indentation: \"else\"""
+(hindent-test "18d \"do\" and \"if-then-else\" indentation: \"else\"""
 x = do
   if flag
   then 1
   else 0"
               (1 0)
               (2 2)
-              (3 2)
-              (4 2))
+              (3 2 4)
+              (4 2 4)
+              (5 0 2 4 7))
 
-(hindent-test "18e* \"do\" and \"if-then-else\" indentation: \"else\"""
+(hindent-test "18e \"do\" and \"if-then-else\" indentation: \"else\"""
 x = do
   if flag
   then do
     return ()"
               (1 0)
               (2 2)
-              (3 2)
+              (3 2 4)
               (4 4)
-              (5 2 4))
+              (5 2 4 6))
 
-(hindent-test "18f* \"do\" and \"if-then-else\" indentation: \"else\"""
+(hindent-test "18f \"do\" and \"if-then-else\" indentation: \"else\"""
 x = do
   if flag
   then do
@@ -504,11 +505,57 @@ x = do
     return ()"
               (1 0)
               (2 2)
-              (3 2)
+              (3 2 4)
               (4 4)
               (5 2 4)
               (6 4)
+              (7 0 2 4 6))
+
+(hindent-test "18g \"do\" and \"if-then-else\" indentation: statement after \"else\"""
+x = do
+  if flag then do
+    foo
+  else do
+    bar
+  baz
+  qux"
+              (1 0)
+              (2 2)
+              (3 4)
+              (4 2 4)
+              (5 4)
+              (6 0 2 4 6)
               (7 0 2 4))
+
+(hindent-test "18h \"do\" and \"if-then-else\" indentation: \"else if\"""
+x = do
+  if flag
+  then 1
+  else if gate
+  then 2
+  else 3
+  foo"
+              (1 0)
+              (2 2)
+              (3 2 4)
+              (4 2 4)
+              (5 2 4 7)
+              (6 2 4 7)
+              (7 0 2 4 7))
+
+(hindent-test "18i \"do\" and \"if-then-else\" indentation: \"if\" after \"<-\"""
+x = do
+  a <- if flag then do
+    foo
+  else do
+    bar
+  baz"
+              (1 0)
+              (2 2)
+              (3 4)
+              (4 4 7)
+              (5 4)
+              (6 0 2 4 6))
 
 (hindent-test "19a \"let\" and \"in\"""
 x = let
@@ -644,12 +691,13 @@ foo = do
     bar = undefined"
               (4 4))
 
-(hindent-test "27* expecting then (GH-884)" "
+(hindent-test "27 expecting then (GH-884)" "
 foo = do
     if True
     then return ()
 "
-              (4 4))
+              (3 4 6)
+              (4 4 6 9))
 
 (hindent-test "28a names starting with quotes" "
 f = a (a 'A)
